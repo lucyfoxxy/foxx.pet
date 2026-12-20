@@ -1,0 +1,30 @@
+{
+  "name": "foxx-cockpit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json",
+    "start": "node dist/server.js",
+    "dev": "npm run build && node dist/server.js",
+    "password": "node scripts/password.mjs",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/rate-limit": "^10.3.0",
+    "fastify": "^5.6.1",
+    "github-slugger": "^2.0.0",
+    "markdown-it": "^14.1.0",
+    "sharp": "0.35.6",
+    "yaml": "^2.8.2"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3"
+  }
+}
