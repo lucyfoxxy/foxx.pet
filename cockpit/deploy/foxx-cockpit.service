@@ -1,0 +1,36 @@
+[Unit]
+Description=Foxx Cockpit
+After=network.target
+
+[Service]
+Type=simple
+User=foxx-cockpit
+Group=foxx-cockpit
+WorkingDirectory=/srv/foxx.pet/cockpit
+EnvironmentFile=/etc/foxx-cockpit/cockpit.env
+ExecStart=/usr/bin/node /srv/foxx.pet/cockpit/dist/server.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+StateDirectory=foxx-cockpit
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=-/srv/foxx.pet/.env -/srv/foxx.pet/app/.env
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Keep source code, environment and installed dependencies read-only.
+ReadWritePaths=/var/lib/foxx-cockpit
+ReadWritePaths=/srv/foxx.pet/app/src/content/blog
+ReadWritePaths=/srv/foxx.pet/app/public/cockpit-media
+# Uncomment ONLY when publishing is explicitly enabled; requires matching directory ACL.
+# ReadWritePaths=/var/www/foxx.pet
+
+[Install]
+WantedBy=multi-user.target

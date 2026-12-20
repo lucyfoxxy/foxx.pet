@@ -41,3 +41,6 @@ deprecated
 app/src/assets/logos/logo__lucy-rocket.xcf
 .gitignore
 .gitignore
+
+# Track the independent Cockpit dependency lockfile
+!cockpit/package-lock.json

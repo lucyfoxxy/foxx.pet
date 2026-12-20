@@ -13,7 +13,7 @@ PROD_PUB   ?= ${WEB_ROOT}/foxx.pet/public
 
 NPM        ?= npm
 
-.PHONY: dev-install dev dev-build prod-build fetch dev-publish prod-publish
+.PHONY: dev-install dev dev-build prod-stage prod-build fetch dev-publish prod-publish
 
 ## Dependencies installieren
 dev-install:
@@ -40,12 +40,15 @@ dev-build:
 	rsync -av --delete "${DIST}/" "${DEV_PUB}/"
 	@echo "✅ DEV build + deploy done"
 
-## PROD-Build: bauen, Test-Route löschen & nach foxx.pet deployen
-prod-build:
+## PROD-Staging: bauen & Test-Route löschen (ohne Live-Deployment)
+prod-stage:
 	@echo "🚀 Building PROD in ${APP}"
 	cd ${APP} && ${NPM} run build
 	@echo "🧹 Removing test route from dist (dist/test)"
 	rm -rf "${DIST}/test"
+
+## PROD-Build: validierten Build deployen
+prod-build: prod-stage
 	@echo "📤 Deploying PROD dist/ → ${PROD_PUB}"
 	rsync -av --delete "${DIST}/" "${PROD_PUB}/"
 	@echo "✅ PROD build + deploy done"

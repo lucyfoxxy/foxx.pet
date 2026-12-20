@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foxx Cockpit</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/client.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><strong>Foxx Cockpit</strong><span class="brand-domain">foxx.pet</span></div>
+    <div class="top-actions" id="session-actions" hidden><span class="private-tag">Private workspace</span><button id="logout" class="quiet">Sign out</button></div>
+  </header>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <span class="brand-icon large" aria-hidden="true">✦</span>
+      <h1>Welcome back.</h1>
+      <p>Sign in to your content workspace.</p>
+      <label>Username<input name="username" autocomplete="username" required maxlength="200"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p class="status-error" id="login-error" role="alert"></p>
+    </form>
+  </main>
+  <main id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-head"><h2>Content</h2><button class="primary" id="new-draft">+ New</button></div>
+      <div class="tabs" role="group" aria-label="Content filter">
+        <button id="draft-tab" aria-pressed="true">Drafts <span id="draft-count"></span></button>
+        <button id="published-tab" aria-pressed="false">Published <span id="published-count"></span></button>
+      </div>
+      <input id="filter" type="search" placeholder="Search posts…" aria-label="Search posts">
+      <div id="entries" class="entries"></div>
+      <div class="sidebar-footer"><a href="https://foxx.pet" target="_blank" rel="noopener noreferrer">Open website ↗</a></div>
+    </aside>
+    <section id="main-panel" class="main-panel">
+      <div id="empty" class="empty">
+        <div class="empty-icon">✦</div><h1>Ready to create?</h1><p>Start a new article or open a draft.</p>
+        <button id="empty-new" class="primary">Create an article</button>
+      </div>
+      <article id="editor" class="editor" hidden>
+        <div class="editor-top">
+          <div class="editor-title"><span id="entry-type" class="eyebrow">Draft</span><h1 id="heading">Untitled</h1><span id="save-status" class="subtle" role="status">Saved</span></div>
+          <div class="editor-actions"><button id="save">Save</button><button id="build">Astro preview</button><button class="primary" id="publish">Publish ↗</button></div>
+        </div>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <div id="job" class="job" hidden><div class="job-title"><strong id="job-message"></strong><a id="job-link" target="_blank" rel="noopener noreferrer" hidden>Open result ↗</a></div><details><summary>Build log</summary><pre id="job-log"></pre></details></div>
+        <section class="metadata">
+          <div class="metadata-fields">
+            <label class="wide">Title<input id="title" maxlength="180" placeholder="Give your article a name"></label>
+            <div class="field-row">
+              <label>Section<select id="section"><option value="noms">Nom Noms</option><option value="tails">Tail Trails</option></select></label>
+              <label>Category<select id="category"></select></label>
+              <label>Date<input id="date" type="date"></label>
+            </div>
+            <label class="wide">Description<textarea id="description" rows="2" maxlength="1000" placeholder="A short introduction…"></textarea></label>
+            <div class="field-row">
+              <label>Slug<input id="slug" maxlength="120" placeholder="generated-from-title"></label>
+              <label>Tags<input id="tags" placeholder="baking, vegan, …"></label>
+            </div>
+          </div>
+          <div class="cover">
+            <div class="cover-image" id="cover-box"><img id="cover-image" alt="Cover preview" hidden><span id="cover-placeholder">No cover selected</span></div>
+            <div class="cover-actions"><button id="cover-pick">Choose cover</button><button id="cover-clear" class="quiet">Remove</button></div>
+          </div>
+        </section>
+        <section class="writing">
+          <div class="writing-head"><h2>Content</h2><div class="view-tabs" role="group" aria-label="Editor mode"><button data-mode="write">Write</button><button data-mode="split" aria-pressed="true">Split</button><button data-mode="preview">Preview</button></div></div>
+          <div class="tools"><button id="import">Import Markdown</button><button id="add-image">+ Image</button><button id="add-chapter">+ Chapter</button><button id="bold" title="Bold"><strong>B</strong></button><button id="italic" title="Italic"><em>I</em></button><button id="list" title="List">• List</button></div>
+          <div id="writing-grid" class="writing-grid" data-mode="split">
+            <div class="writing-pane" id="write-pane"><label class="sr-only" for="body">Markdown</label><textarea id="body" spellcheck="true" maxlength="150000" placeholder="## Ingredients…"></textarea></div>
+            <div class="preview-pane" id="preview-pane"><div class="preview-label">LIVE PREVIEW</div><div id="preview-content" class="prose"></div></div>
+          </div>
+        </section>
+        <section class="chapters"><h2>Detected chapters</h2><div id="chapter-list"></div></section>
+        <div class="bottom-actions"><button id="delete-draft" class="danger quiet">Discard draft</button><span>Drafts are private until explicitly published.</span></div>
+      </article>
+    </section>
+  </main>
+  <dialog id="new-dialog"><form id="new-form" class="dialog-body"><div class="dialog-head"><h2>New article</h2><button type="button" class="quiet close-dialog">✕</button></div><label>Section<select name="section"><option value="noms">Nom Noms</option><option value="tails">Tail Trails</option></select></label><label>Category<select name="category"></select></label><label>Template<select name="template"><option value="recipe">Recipe</option><option value="story">Story</option><option value="diy">DIY project</option><option value="blank">Blank</option></select></label><button class="primary">Create draft</button></form></dialog>
+  <dialog id="import-dialog"><form id="import-form" class="dialog-body"><div class="dialog-head"><h2>Import Markdown</h2><button type="button" class="quiet close-dialog">✕</button></div><p>Paste a complete Markdown document or just its content. This replaces the draft body.</p><textarea name="markdown" aria-label="Markdown to import" rows="12" maxlength="150000" required></textarea><button class="primary">Import into draft</button></form></dialog>
+  <dialog id="media-dialog" class="media-dialog"><section class="dialog-body"><div class="dialog-head"><h2 id="media-title">Choose media</h2><button type="button" class="quiet close-dialog">✕</button></div><div class="media-tabs"><button id="media-immich" aria-pressed="true">Immich</button><button id="media-local" aria-pressed="false">Draft media / upload</button></div>
+    <div id="media-search-row" class="field-row"><input id="media-search" type="search" placeholder="Search filename…" aria-label="Search Immich filenames"><button id="media-search-button">Search</button></div>
+    <div id="upload-row" hidden><label class="upload-label">Upload a photo<input id="file-upload" type="file" accept="image/jpeg,image/png,image/webp,image/heif,image/avif,image/tiff"></label></div>
+    <p id="media-status" role="status"></p><div id="media-grid" class="media-grid"></div><div class="pagination"><button id="media-prev">Previous</button><span id="media-page"></span><button id="media-next">Next</button></div>
+  </section></dialog>
+  <div id="global-error" role="alert" hidden></div>
+</body>
+</html>

@@ -233,9 +233,8 @@ export const createBlogEntryView = (
         .map((chapter, index) => {
           const title = chapter.title?.trim();
           if (!title) return undefined;
-          const baseId = (chapter.slug?.trim().length ? chapter.slug.trim() : title)
-            .toLowerCase()
-            .replace(/[^\p{Letter}\p{Number}]+/gu, '-');
+          // Explicit chapter slugs are the actual Astro heading IDs (including punctuation/duplicates).
+          const baseId = chapter.slug?.trim() || title.toLowerCase().replace(/[^\p{Letter}\p{Number}]+/gu, '-');
           const id = baseId.length > 0 ? baseId : `chapter-${index + 1}`;
           const summary = chapter.summary?.trim();
           return {
