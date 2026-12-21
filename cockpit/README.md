@@ -41,16 +41,17 @@ sudo journalctl -u foxx-cockpit -n 50 --no-pager
 
 The service binds only to 127.0.0.1. StateDirectory is created by systemd outside Git. Set the actual wireguard/LAN source CIDRs in /etc/foxx-cockpit/apache-access.conf; it intentionally denies access by default. Check which source IP Apache sees for both networks before allowing them; do not allow arbitrary X-Forwarded-For values. Do not include production certificate secrets in Git.
 
-Check the certificate SAN includes cockpit.foxx.pet, and expand/renew it if required (the configuration assumes the existing foxx.pet certificate). Use the existing Apache include convention:
+Resolve cockpit.foxx.pet to the VPS's private WireGuard address via internal DNS at both sites; verify clients can reach that address over the VPN. The vhost is bound to the private address, rather than a wildcard, independently of the source IP allowlist. Check `apache2ctl -S` for conflicts with existing address-specific vhosts (those take precedence over wildcard vhosts). Keep the existing Apache Listen configuration for the public website. Check the certificate SAN includes cockpit.foxx.pet, and expand/renew it if required (the configuration assumes the existing foxx.pet certificate; DNS-01 supports private-only services). Use the existing Apache include convention:
 
 ```bash
-printf '%s\n' 'Include /srv/foxx.pet/cockpit/deploy/apache-cockpit.conf' | sudo tee /etc/apache2/sites-available/cockpit.foxx.pet.conf >/dev/null
+VPN_IP='<actual-private-WireGuard-IP>' # replace with the numeric private address, never *
+printf 'Define FOXX_COCKPIT_IP %s\n%s\n' "$VPN_IP" 'Include /srv/foxx.pet/cockpit/deploy/apache-cockpit.conf' | sudo tee /etc/apache2/sites-available/cockpit.foxx.pet.conf >/dev/null
 sudo a2enmod proxy proxy_http headers ssl
 sudo a2ensite cockpit.foxx.pet
 sudo apache2ctl configtest && sudo systemctl reload apache2
 ```
 
-Try access from both trusted networks and from a network outside them. The latter must get HTTP 403. Then sign in using the configured Cockpit password. No CORS is enabled. Every API other than login and the unauthenticated session check needs a session. Writes require a custom same-origin request header and the configured Origin (or same-origin browser Fetch Metadata when Origin is omitted). Secure HttpOnly SameSite=Strict cookie, 12h in-memory sessions, scrypt password hash, login rate limit, restrictive CSP, no public draft/media caching. Restart invalidates all sessions. The firewall/Apache allowlist is a separate required layer; not an internet-ready public admin panel without further review (MFA, tighter abuse protections, independent security audit).
+Try access from both trusted networks, for example with `curl --resolve "cockpit.foxx.pet:443:$VPN_IP" https://cockpit.foxx.pet/` (use a valid certificate; do not disable TLS verification). Check the access log for the actual client IP. Also test from outside the VPN against the server's public IP with `curl --resolve`; the request must not reach Cockpit at all (it may fail TLS, be denied, or hit an unrelated public vhost). Then sign in using the configured Cockpit password. No CORS is enabled. Every API other than login and the unauthenticated session check needs a session. Writes require a custom same-origin request header and the configured Origin (or same-origin browser Fetch Metadata when Origin is omitted). Secure HttpOnly SameSite=Strict cookie, 12h in-memory sessions, scrypt password hash, login rate limit, restrictive CSP, no public draft/media caching. Restart invalidates all sessions. The private-address vhost and Apache allowlist are separate required layers; not an internet-ready public admin panel without further review (MFA, tighter abuse protections, independent security audit).
 
 ## Immich
 
