@@ -4,6 +4,7 @@ import ICONS from '@Assets/Icons.astro';
 type NavLink = {
   href: string;
   label: string;
+  subtitle?: string;
   emoji?: string;
   icon?: string;
   includeInHeader?: boolean;
@@ -31,7 +32,10 @@ const { navLinks = [] } = (Astro.props ?? {}) as Props;
         >
          
           <ICONS class="header__item-icon media-icon" name={link.icon} />
-           <span class="header__item-label">{link.label}</span>
+          <span class="header__item-label">
+            <span class="header__item-title">{link.label.trim()}</span>
+            {link.subtitle && <small class="header__item-subtitle">{link.subtitle}</small>}
+          </span>
         </a>
       ))}
   </nav>

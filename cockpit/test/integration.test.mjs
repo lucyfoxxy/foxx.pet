@@ -6,7 +6,7 @@ import path from 'node:path';
 import { randomBytes, scryptSync } from 'node:crypto';
 import sharp from 'sharp';
 import { makeServer } from '../dist/server.js';
-import { categories, DraftStore, prepareBody, serializeDraft } from '../dist/content.js';
+import { categories, DraftStore, prepareBody, serializeDraft, splitMarkdown, setArticleVisibility } from '../dist/content.js';
 import { Publisher } from '../dist/publisher.js';
 import { Immich, toWebP } from '../dist/immich.js';
 
@@ -36,17 +36,29 @@ test('chapter generation and unsafe Markdown validation',()=>{
   assert.throws(()=>prepareBody('## Hello\n<script>alert(1)</script>'),/Raw HTML/);
   assert.throws(()=>prepareBody('## Hello\n![photo](https://example.com/image.jpg)'),/media picker/);
 });
+test('visibility preserves legacy Markdown body and metadata',()=>{
+  const text='---\r\n# a comment\r\ntitle: Old title\r\ncustom: keep\r\n---\r\n\r\n## Legacy\r\n<img src="x">\r\n';
+  const offline=setArticleVisibility(text,true);
+  assert.match(offline,/hidden: true\r\n/);
+  assert.equal(offline.slice(offline.indexOf('\r\n---\r\n')),text.slice(text.indexOf('\r\n---\r\n')));
+  assert.equal(splitMarkdown(offline).meta.custom,'keep');
+  const online=setArticleVisibility(offline,false);
+  assert.equal(splitMarkdown(online).meta.hidden,undefined);
+  assert.equal(splitMarkdown(online).body,splitMarkdown(text).body);
+});
 test('auth, private drafts, conflict checks, media conversion, preview and explicit publish transaction',async t=>{
   const f=await fixture();t.after(()=>rm(f.temp,{recursive:true,force:true}));
   const store=new DraftStore(f.repo,f.state);
-  let failBuild=false;
+  let failBuild=false, forceHiddenRoute=false;
   const publisher=new Publisher(store,f.config,async(_repo,stage,log)=>{
     if(failBuild)throw new Error('simulated build failure');
     const base=path.join(stage,'app/src/content/blog/noms/baking');
     const text=await readFile(path.join(base,'fox-bread.md'),'utf8');
     assert.ok(text.includes('chapters:'));assert.deepEqual(await readdir(base),['fox-bread.md']);
-    const route=path.join(stage,'app/dist/noms/baking/fox-bread');await mkdir(route,{recursive:true});
-    await writeFile(path.join(route,'index.html'),'<html><link href="/_astro/app.css"><h1>Fox bread</h1></html>');
+    const route=path.join(stage,'app/dist/noms/baking/fox-bread');
+    await mkdir(path.join(stage,'app/dist'),{recursive:true});
+    if(!splitMarkdown(text).meta.hidden||forceHiddenRoute){await mkdir(route,{recursive:true});
+      await writeFile(path.join(route,'index.html'),'<html><link href="/_astro/app.css"><h1>Fox bread</h1></html>');}
     await writeFile(path.join(stage,'app/dist/index.html'),'new website');log('test build completed');
   });
   const {app}=await makeServer(f.config,{publisher});t.after(()=>app.close());
@@ -91,6 +103,33 @@ test('auth, private drafts, conflict checks, media conversion, preview and expli
   assert.match(await readFile(path.join(f.repo,'app/src/content/blog/noms/baking/fox-bread.md'),'utf8'),/cover: \/cockpit-media\//);
   assert.equal((await readdir(path.join(f.repo,'app/src/content/blog/tails/cosmic-foxes'))).length,0);
   assert.ok((await readdir(path.dirname(f.live))).some(name=>name.startsWith('.cockpit-previous-')));
+  const file=path.join(f.repo,'app/src/content/blog/noms/baking/fox-bread.md'),original=await readFile(file,'utf8');
+  d=(await req('GET','/api/drafts/'+d.id)).json();
+  d=(await req('PUT','/api/drafts/'+d.id,{...d,body:'## Private edits\nNot yet published.'})).json();
+  const visibility=async(mode,confirm=true)=>req('POST','/api/drafts/'+d.id+'/build',{mode,revision:d.revision,confirm});
+  assert.equal((await visibility('unpublish',false)).statusCode,400);
+  assert.equal((await req('POST','/api/drafts/'+other.id+'/build',{mode:'unpublish',revision:other.revision,confirm:true})).statusCode,400);
+  forceHiddenRoute=true;
+  const rejected=(await visibility('unpublish')).json();
+  assert.match((await waitJob(app,h,rejected.id)).message,/still present/);
+  assert.equal(await readFile(file,'utf8'),original);
+  forceHiddenRoute=false;
+  const hidden=(await visibility('unpublish')).json();
+  assert.equal((await waitJob(app,h,hidden.id)).status,'success');
+  assert.equal(splitMarkdown(await readFile(file,'utf8')).meta.hidden,true);
+  assert.equal(splitMarkdown(await readFile(file,'utf8')).body,splitMarkdown(original).body);
+  await assert.rejects(readFile(path.join(f.live,'noms/baking/fox-bread/index.html')),/ENOENT/);
+  assert.equal((await req('GET','/api/published')).json()[0].hidden,true);
+  d=(await req('GET','/api/drafts/'+d.id)).json();
+  assert.equal(d.body,'## Private edits\nNot yet published.');
+  const restored=(await visibility('restore')).json();
+  assert.equal((await waitJob(app,h,restored.id)).status,'success');
+  assert.equal(splitMarkdown(await readFile(file,'utf8')).meta.hidden,undefined);
+  assert.equal(splitMarkdown(await readFile(file,'utf8')).body,splitMarkdown(original).body);
+  assert.equal((await req('GET','/api/published')).json()[0].hidden,false);
+  assert.match(await readFile(path.join(f.live,'noms/baking/fox-bread/index.html'),'utf8'),/Fox bread/);
+  assert.equal((await req('GET','/api/drafts/'+d.id)).json().body,'## Private edits\nNot yet published.');
+
 });
 test('Immich proxy only uses fixed read endpoints, rejects redirects and strips extra metadata',async()=>{
   const id='aa001122-3344-5566-7788-99aabbccddee',calls=[];

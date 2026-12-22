@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><strong>Foxx Cockpit</strong><span class="brand-domain">foxx.pet</span></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><strong>Foxx Cockpit</strong><span id="brand-domain" class="brand-domain">foxx.pet</span></div>
     <div class="top-actions" id="session-actions" hidden><span class="private-tag">Private workspace</span><button id="logout" class="quiet">Sign out</button></div>
   </header>
   <main id="login" class="login" hidden>
@@ -29,10 +29,11 @@
       <div class="tabs" role="group" aria-label="Content filter">
         <button id="draft-tab" aria-pressed="true">Drafts <span id="draft-count"></span></button>
         <button id="published-tab" aria-pressed="false">Published <span id="published-count"></span></button>
+        <button id="offline-tab" aria-pressed="false">Offline <span id="offline-count"></span></button>
       </div>
       <input id="filter" type="search" placeholder="Search posts…" aria-label="Search posts">
       <div id="entries" class="entries"></div>
-      <div class="sidebar-footer"><a href="https://foxx.pet" target="_blank" rel="noopener noreferrer">Open website ↗</a></div>
+      <div class="sidebar-footer"><a id="website-link" href="https://foxx.pet" target="_blank" rel="noopener noreferrer">Open website ↗</a></div>
     </aside>
     <section id="main-panel" class="main-panel">
       <div id="empty" class="empty">
@@ -42,7 +43,7 @@
       <article id="editor" class="editor" hidden>
         <div class="editor-top">
           <div class="editor-title"><span id="entry-type" class="eyebrow">Draft</span><h1 id="heading">Untitled</h1><span id="save-status" class="subtle" role="status">Saved</span></div>
-          <div class="editor-actions"><button id="save">Save</button><button id="build">Astro preview</button><button class="primary" id="publish">Publish ↗</button></div>
+          <div class="editor-actions"><button id="save">Save</button><button id="build">Astro preview</button><button id="visibility" class="danger" hidden>Take offline</button><button class="primary" id="publish">Publish ↗</button></div>
         </div>
         <div id="notice" class="notice" role="status" hidden></div>
         <div id="job" class="job" hidden><div class="job-title"><strong id="job-message"></strong><a id="job-link" target="_blank" rel="noopener noreferrer" hidden>Open result ↗</a></div><details><summary>Build log</summary><pre id="job-log"></pre></details></div>

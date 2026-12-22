@@ -30,6 +30,11 @@ if (!config) {
 }
 
 const { albumSlug, backToParentCategory = false } = Astro.props as StaticProps;
+
+// Keep old category links working without a second overview page.
+if (section === 'noms' || section === 'tails') {
+  return Astro.redirect(`/${section}/?category=${encodeURIComponent(slug)}`, 301);
+}
 ---
 {albumSlug ? (
   <View.Entry section={config.slug} slug={albumSlug} backToParentCategory={backToParentCategory} />

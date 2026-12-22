@@ -225,7 +225,7 @@ export const createBlogEntryView = (
   const categorySegment = sanitizeSegment(entry.data.category, options.categorySlug ?? '');
   const backHrefBase = parentHref;
   const headerBackHref = categorySegment
-    ? ensureTrailingSlash(`${backHrefBase}/${categorySegment}`.replace(/\/{2,}/g, '/'))
+    ? `${ensureTrailingSlash(backHrefBase)}?category=${encodeURIComponent(categorySegment)}`
     : ensureTrailingSlash(backHrefBase);
 
   const chapters = Array.isArray(entry.data.chapters)

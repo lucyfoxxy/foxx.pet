@@ -37,6 +37,7 @@ describe('getEntries helpers', () => {
   const blogs: MockEntry[] = [
     createEntry('blog', { section: 'frames', category: 'portraits', slug: 'blog-a' }),
     createEntry('blog', { section: 'frames', category: 'news', slug: 'blog-b' }),
+    createEntry('blog', { section: 'frames', category: 'portraits', slug: 'offline-blog', hidden: true }),
   ];
 
   beforeEach(() => {
@@ -53,6 +54,10 @@ describe('getEntries helpers', () => {
     expect(result.every((entry) => entry.data.section === 'frames')).toBe(true);
     expect(result[0].collection).toBe('album');
     expect(result[2].collection).toBe('blog');
+  });
+
+  it('never returns offline blog entries, even without a section filter', async () => {
+    expect((await getEntriesByFilter(() => true)).some(entry => entry.data.slug?.includes('offline-blog'))).toBe(false);
   });
 
   it('filters by section', async () => {
