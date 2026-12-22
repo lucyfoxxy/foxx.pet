@@ -3,7 +3,7 @@ import { Template } from '@Frontend';
 import { PLACEHOLDER_COVER } from '@Assets/covers';
 import { getEntriesBySectionAndCategory } from '@utils/getEntries';
 import { createBlogEntryView, matchesEntrySlug } from '@utils/entryTransforms';
-import type { CollectionEntry } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 
 const placeholderCover = PLACEHOLDER_COVER.src;
 
@@ -19,7 +19,7 @@ const entry = entries.find((candidate) => matchesEntrySlug(candidate, slug));
 
 let blogView: ReturnType<typeof createBlogEntryView>['blog'] | undefined;
 let BlogContent: Awaited<
-  ReturnType<CollectionEntry<'blog'>['render']>
+  ReturnType<typeof render>
 >['Content'] | undefined;
 
 if (!entry) {
@@ -28,7 +28,7 @@ if (!entry) {
   // Parent-URL einfach selber bauen, wir brauchen sie nur für Back-Link / Header
   const parentHref = `/${sectionSlug}/${categorySlug}/`;
 
-  const rendered = await entry.render();
+  const rendered = await render(entry);
   BlogContent = rendered.Content;
 
   const blogData = createBlogEntryView(entry, parentHref, {

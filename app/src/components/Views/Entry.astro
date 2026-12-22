@@ -8,7 +8,7 @@ import {
   createBlogEntryView,
   matchesEntrySlug,
 } from '@utils/entryTransforms';
-import type { CollectionEntry } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 
 interface Props {
   slug: string;
@@ -55,7 +55,7 @@ let albumView: ReturnType<typeof createAlbumEntryView>['album'] | undefined;
 let blogView: ReturnType<typeof createBlogEntryView>['blog'] | undefined;
 
 let BlogContent: Awaited<
-  ReturnType<CollectionEntry<'blog'>['render']>
+  ReturnType<typeof render>
 >['Content'] | undefined;
 
 if (!entry && !errorMessage) {
@@ -75,7 +75,7 @@ if (!errorMessage && entry) {
     pageDescription = albumData.pageDescription;
     metaImage = albumData.metaImage;
   } else {
-    const rendered = await entry.render();
+    const rendered = await render(entry);
     BlogContent = rendered.Content;
 
     const blogData = createBlogEntryView(entry, parentHref, {

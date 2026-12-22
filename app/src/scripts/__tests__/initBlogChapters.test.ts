@@ -8,6 +8,7 @@ const chapters = [
 
 const setupDom = () => {
   document.body.innerHTML = `
+    <div id="blog-chapters-data" hidden></div>
     <div id="blog-chapter-target">
       <section id="one">First</section>
       <section id="two">Second</section>
@@ -20,6 +21,7 @@ const setupDom = () => {
       <a data-chapter="two">Two</a>
     </nav>
   `;
+  document.getElementById('blog-chapters-data')!.dataset.chapters = JSON.stringify(chapters);
 };
 
 beforeAll(() => {
@@ -34,23 +36,21 @@ beforeEach(() => {
 });
 
 describe('initBlogChapters lifecycle', () => {
-  it('returns a cleanup function that prevents listener accumulation', () => {
+  it('reinitializes after navigation without accumulating listeners', () => {
     const replaceStateSpy = vi.spyOn(window.history, 'replaceState');
+    initBlogChapters();
+    expect(document.getElementById('one')!.hidden).toBe(false);
+    expect(document.getElementById('two')!.hidden).toBe(true);
 
-    const cleanup = initBlogChapters({ chapters });
-    replaceStateSpy.mockClear();
-
-    cleanup?.();
     setupDom();
-
-    const secondCleanup = initBlogChapters({ chapters });
+    document.dispatchEvent(new Event('astro:page-load'));
+    document.dispatchEvent(new Event('astro:page-load'));
     replaceStateSpy.mockClear();
 
-    const tocLink = document.querySelector('[data-chapter="two"]');
-    tocLink?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
+    document.querySelector('[data-chapter="two"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(replaceStateSpy).toHaveBeenCalledTimes(1);
-
-    secondCleanup?.();
+    expect(document.getElementById('one')!.hidden).toBe(true);
+    expect(document.getElementById('two')!.hidden).toBe(false);
+    replaceStateSpy.mockRestore();
   });
 });

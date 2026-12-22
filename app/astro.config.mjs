@@ -5,9 +5,10 @@ import 'dotenv/config';
 import goatcounterInline from './integrations/goatcounter-inline.js';
 
 export default defineConfig({
-  server: { host: true, port: 4321 },
+  server: { host: "127.0.0.1", port: 4321, allowedHosts: ["dev.foxx.pet"] },
   vite: {
     server: {
+      allowedHosts: ["dev.foxx.pet"],
       hmr: { 
         host: 'dev.foxx.pet', 
         protocol: 'wss', 

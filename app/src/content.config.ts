@@ -1,4 +1,6 @@
-import { defineCollection, z } from "astro:content";
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
+import { glob } from "astro/loaders";
 
 const navLabelSchema = z.union([
   z.string(),
@@ -99,7 +101,7 @@ const collectionPageSchema = z.object({
 });
 
 const sitePages = defineCollection({
-  type: "data",
+  loader: glob({ base: "./src/content/sitePages", pattern: "**/*.json", generateId: ({ entry }) => entry.replace(/\.json$/i, "") }),
   schema: z
     .object({
       id: z.string().optional(),
@@ -151,7 +153,7 @@ const baseEntrySchema = z.object({
 });
 
 const album = defineCollection({
-  type: "data",
+  loader: glob({ base: "./src/content/album", pattern: "**/*.json", generateId: ({ entry }) => entry.replace(/\.json$/i, "") }),
   schema: baseEntrySchema.extend({
     type: z.literal("album").default("album"),
     assetMode: z.enum(["remote", "download"]).optional(),
@@ -181,7 +183,20 @@ const chapterSchema = z.object({
 });
 
 const blog = defineCollection({
-  type: "content",
+  // Namespace collection IDs by the source folder. The final segment remains the
+  // public slug, including legacy explicit slugs. Distinct categories may reuse slugs.
+  loader: glob({
+    base: "./src/content/blog",
+    pattern: "**/*.md",
+    generateId: ({ entry, data }) => {
+      const file = entry.replace(/\\/g, "/").replace(/\.md$/i, "");
+      const parts = file.split("/");
+      const filename = parts.pop() ?? "";
+      const explicit = typeof data.slug === "string" ? data.slug.split("/").filter(Boolean).pop() : undefined;
+      const slug = explicit || filename.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+      return [...parts, slug].join("/");
+    },
+  }),
   schema: baseEntrySchema.extend({
     type: z.literal("article").default("article"),
     section: z.enum(["tails", "noms"]),

@@ -6,7 +6,6 @@ import _isMobile from '@Scripts/utils/_isMobile.js';
 const LIGHTBOX_RESUME_DELAY = 500;
 
 const metas = import.meta.glob('@Content/album/**/*.json', {
-  query: '?json',
   eager: true,
 });
 const assetModules = import.meta.glob('@Assets/albums/**/*', {

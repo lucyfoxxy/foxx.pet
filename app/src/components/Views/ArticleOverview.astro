@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { entries, categories, parentHref } = Astro.props;
-const bySlug = new Map(entries.map(entry => [entry.slug, entry]));
+const bySlug = new Map(entries.map(entry => [entry.id, entry]));
 const categoryLabels = new Map(categories.flatMap(category => category.slug ? [[category.slug, category.title] as const] : []));
 for (const entry of entries) if (!categoryLabels.has(entry.data.category)) categoryLabels.set(entry.data.category, entry.data.category);
 const labels = new Map<string, string>();

@@ -79,8 +79,8 @@ export const buildEntryHref = (
   const base = `${baseHref}/${categorySegment}`.replace(/\/{2,}/g, '/');
 
   const entrySegment = isAlbumEntry(entry)
-    ? sanitizeSegment(entry.data.slug, entry.slug)
-    : entry.slug.split('/').filter(Boolean).pop() ?? sanitizeSegment(entry.data.slug, defaultCategorySlug);
+    ? sanitizeSegment(entry.data.slug, entry.id)
+    : entry.id.split('/').filter(Boolean).pop() ?? sanitizeSegment(entry.data.slug, defaultCategorySlug);
 
   if (!entrySegment) {
     return undefined;
@@ -99,7 +99,7 @@ export const normalizeEntriesForTile = (
       const href = buildEntryHref(entry, parentHref, defaultCategorySlug);
       if (!href) return undefined;
 
-      const title = sanitizeSegment(entry.data.title, entry.data.slug ?? entry.slug);
+      const title = sanitizeSegment(entry.data.title, entry.data.slug ?? entry.id);
       const description = sanitizeSegment(entry.data.description);
       const date = entry.data.date;
 
@@ -114,7 +114,7 @@ export const normalizeEntriesForTile = (
           href,
           title,
           description,
-          dataSlug: entry.data.slug ?? entry.slug,
+          dataSlug: entry.data.slug ?? entry.id,
           cover,
           date,
           count,
@@ -124,14 +124,14 @@ export const normalizeEntriesForTile = (
 
       const coverImage = sanitizeSegment(
         entry.data.cover,
-        findCoverImage(entry.data.slug, entry.slug, entry.data.category)?.src ?? placeholderCover,
+        findCoverImage(entry.data.slug, entry.id, entry.data.category)?.src ?? placeholderCover,
       );
 
       return {
         href,
         title,
         description,
-        dataSlug: entry.slug,
+        dataSlug: entry.id,
         cover: coverImage,
         date,
         count: undefined,
@@ -145,10 +145,10 @@ export const matchesEntrySlug = (entry: Entry, slug: string) => {
   if (!normalized) return false;
 
   if (isAlbumEntry(entry)) {
-    return (entry.data.slug ?? entry.slug) === normalized;
+    return (entry.data.slug ?? entry.id) === normalized;
   }
 
-  const segments = entry.slug.split('/').filter(Boolean);
+  const segments = entry.id.split('/').filter(Boolean);
   return segments[segments.length - 1] === normalized || entry.data.slug === normalized;
 };
 
@@ -181,10 +181,10 @@ export const createAlbumEntryView = (
     : ensureTrailingSlash(`${parentHref}/${categorySegment}`.replace(/\/{2,}/g, '/'));
 
   const albumView: AlbumViewModel = {
-    title: entry.data.title ?? entry.data.albumName ?? entry.data.slug ?? entry.slug,
+    title: entry.data.title ?? entry.data.albumName ?? entry.data.slug ?? entry.id,
     description: entry.data.description ?? entry.data.albumName ?? '',
     shareKey: entry.data.shareKey ?? undefined,
-    albumSlug: entry.data.slug ?? entry.slug,
+    albumSlug: entry.data.slug ?? entry.id,
     categoryBadge: options.categoryTitle ?? entry.data.category ?? undefined,
     dateBadge: formattedDate,
     initialThumb: albumThumb,
@@ -213,7 +213,7 @@ export const createBlogEntryView = (
 ): BlogEntryViewData => {
   const coverImage = sanitizeSegment(
     entry.data.cover,
-    findCoverImage(entry.data.slug, entry.slug, entry.data.category)?.src ?? options.placeholderCover,
+    findCoverImage(entry.data.slug, entry.id, entry.data.category)?.src ?? options.placeholderCover,
   );
 
   const introParagraphs = options.categoryDescription
