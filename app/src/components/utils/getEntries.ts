@@ -33,7 +33,7 @@ export const sortEntriesByDateDesc = <T extends Entry>(entries: T[]) =>
 export async function getEntriesByFilter(filter: EntryFilter): Promise<Entry[]> {
   const [albums, posts] = await Promise.all([
     getCollection('album', ({ data }) => filter(data)),
-    getCollection('blog', ({ data }) => filter(data)),
+    getCollection('blog', ({ data }) => !data.hidden && filter(data)),
   ]);
 
   return [...albums, ...posts];

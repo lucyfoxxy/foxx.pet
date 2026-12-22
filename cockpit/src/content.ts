@@ -13,7 +13,7 @@ export type Section = keyof typeof categories;
 export type Source = { section: Section; category: string; filename: string; hash: string };
 export type Fields = { section: Section; category: string; title: string; slug: string; description: string; date: string; tags: string[]; body: string; cover: string };
 export type Draft = Fields & { id: string; revision: number; updated: string; media: string[]; source?: Source; extra?: Record<string, unknown> };
-export type Published = { section: Section; category: string; filename: string; title: string; slug: string; date: string; error?: string };
+export type Published = { section: Section; category: string; filename: string; title: string; slug: string; date: string; hidden?: boolean; error?: string };
 export type Chapter = { title: string; slug: string };
 export const MAX_BODY = 150_000;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -91,6 +91,20 @@ export function splitMarkdown(text: string): { meta: Record<string, unknown>; bo
   if (end < 0) fail('Unclosed YAML frontmatter.');
   const meta = YAML.parse(clean.slice(4,end), { maxAliasCount:0, schema:'core' }) ?? {};
   return { meta:obj(meta), body:clean.slice(end+5).replace(/^\n/,'') };
+}
+// Edit only the visibility flag of the existing published Markdown.
+// Preserve the body, metadata not represented in the editor, and original line endings.
+export function setArticleVisibility(text: string, hidden: boolean): string {
+  const {meta}=splitMarkdown(text);
+  if ((meta.hidden===true)===hidden) throw new ClientError(409,hidden?'Article is already offline.':'Article is already online.');
+  const match=/^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/.exec(text);
+  if(!match) throw new ClientError(400,'Article must have YAML frontmatter.');
+  const doc=YAML.parseDocument(match[2],{schema:'core'});
+  if(doc.errors.length) throw new ClientError(400,'Invalid frontmatter.');
+  if(hidden) doc.set('hidden',true); else doc.delete('hidden');
+  const newline=match[1].endsWith('\r\n')?'\r\n':'\n';
+  const yaml=doc.toString({lineWidth:0}).trimEnd().replace(/\r?\n/g,newline);
+  return match[1]+yaml+match[3]+text.slice(match[0].length);
 }
 const asStr = (v: unknown) => typeof v === 'string' ? v : '';
 export function importMarkdown(text: string, fallback: Fields): Fields {
@@ -202,7 +216,7 @@ export async function listPublished(repo: string): Promise<Published[]> {
       if (!entry.isFile() || !FILE.test(entry.name)) continue;
       try {
         const {meta}=splitMarkdown(await readRegular(path.join(dir,entry.name)));
-        entries.push({section:section as Section,category,filename:entry.name,title:asStr(meta.title)||entry.name,slug:asStr(meta.slug)||entry.name.slice(0,-3),date:asStr(meta.date)});
+        entries.push({section:section as Section,category,filename:entry.name,title:asStr(meta.title)||entry.name,slug:asStr(meta.slug)||entry.name.slice(0,-3),date:asStr(meta.date),hidden:meta.hidden===true});
       } catch { entries.push({section:section as Section,category,filename:entry.name,title:entry.name,slug:'',date:'',error:'Invalid Markdown/frontmatter'}); }
     }
   }

@@ -185,6 +185,7 @@ const blog = defineCollection({
   schema: baseEntrySchema.extend({
     type: z.literal("article").default("article"),
     section: z.enum(["tails", "noms"]),
+    hidden: z.boolean().default(false),
     tags: z.array(z.string()).default([]),
     chapters: z.array(chapterSchema).default([]),
     // count bleibt optional – füllen wir später

@@ -77,6 +77,7 @@ export const getNavigationLinks = async () => {
     return {
       href: normalizePath(data.href),
       label: text,
+      subtitle: data.subtitle,
       emoji,
       icon,
       includeInHeader: data.includeInHeader ?? true,

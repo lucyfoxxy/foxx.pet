@@ -1,8 +1,8 @@
 type Fields={section:'noms'|'tails';category:string;title:string;slug:string;description:string;date:string;tags:string[];body:string;cover:string};
 type Draft=Fields&{id:string;revision:number;updated:string;media:string[];source?:{section:string;category:string;filename:string;hash:string}};
 type DraftSummary=Omit<Draft,'body'>;
-type Published={section:string;category:string;filename:string;title:string;slug:string;date:string;error?:string};
-type Settings={categories:Record<string,string[]>;templates:string[];immich:boolean;publish:boolean};
+type Published={section:string;category:string;filename:string;title:string;slug:string;date:string;hidden?:boolean;error?:string};
+type Settings={categories:Record<string,string[]>;templates:string[];immich:boolean;publish:boolean;publicOrigin:string};
 type Job={id:string;status:'running'|'success'|'failed';message:string;log:string;url?:string;revision?:number};
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const input=(id:string)=>$<HTMLInputElement>(id);
@@ -15,7 +15,7 @@ let config:Settings;
 let draft:Draft|undefined;
 let drafts:DraftSummary[]=[];
 let published:Published[]=[];
-let tab:'drafts'|'published'='drafts';
+let tab:'drafts'|'published'|'offline'='drafts';
 let dirty=false, editCount=0, busy=false, slugManual=false;
 let saveTimer:number|undefined, previewTimer:number|undefined, previewVersion=0, savePromise:Promise<void>|undefined;
 let mediaMode:'cover'|'body'='cover', mediaTab:'immich'|'local'='immich', mediaPage=1,mediaNext=false, mediaLoading=false;
@@ -38,11 +38,25 @@ function fillCategories(s:string,el:HTMLSelectElement,current?:string){
   if(current)el.value=current;
 }
 function collect():Fields{return{section:select('section').value as Fields['section'],category:select('category').value,title:input('title').value,slug:input('slug').value,description:area('description').value,date:input('date').value,tags:input('tags').value.split(',').map(s=>s.trim()).filter(Boolean),body:area('body').value,cover:draft?.cover??''};}
+function currentArticle(){
+  const source=draft?.source;
+  return source?published.find(p=>p.section===source.section&&p.category===source.category&&p.filename===source.filename):undefined;
+}
+function updateVisibilityControls(){
+  const article=currentArticle();
+  setText('entry-type',article?(article.hidden?'Editing offline article':'Editing published article'):'Draft');
+  button('visibility').hidden=!article;
+  button('visibility').disabled=busy||!config.publish||!article||Boolean(article.error);
+  setText('visibility',article?.hidden?'Restore online':'Take offline');
+  button('visibility').classList.toggle('danger',!article?.hidden);
+  button('visibility').title=config.publish?'Change visibility of the last published version (draft edits stay private)':'Publishing has not been enabled on the server';
+  setText('publish',article?.hidden?'Publish edits ↗':'Publish ↗');
+}
 function setControls(){
   if(!draft)return;
   $('empty').hidden=true;$('editor').hidden=false;
   setText('heading',draft.title||'Untitled');
-  setText('entry-type',draft.source?'Editing published article':'Draft');
+  updateVisibilityControls();
   for(const name of ['title','slug','date'] as const)input(name).value=draft[name];
   area('description').value=draft.description;
   area('body').value=draft.body;
@@ -97,12 +111,12 @@ async function save(){
   })();
   try{await savePromise;}finally{savePromise=undefined;}
 }
-async function listAll(){[drafts,published]=await Promise.all([api<DraftSummary[]>('/api/drafts'),api<Published[]>('/api/published')]);renderEntries();}
+async function listAll(){[drafts,published]=await Promise.all([api<DraftSummary[]>('/api/drafts'),api<Published[]>('/api/published')]);renderEntries();if(draft)updateVisibilityControls();}
 function renderEntries(){
-  setText('draft-count',String(drafts.length));setText('published-count',String(published.length));
-  button('draft-tab').setAttribute('aria-pressed',String(tab==='drafts'));button('published-tab').setAttribute('aria-pressed',String(tab==='published'));
+  setText('draft-count',String(drafts.length));setText('published-count',String(published.filter(p=>!p.hidden).length));setText('offline-count',String(published.filter(p=>p.hidden).length));
+  button('draft-tab').setAttribute('aria-pressed',String(tab==='drafts'));button('published-tab').setAttribute('aria-pressed',String(tab==='published'));button('offline-tab').setAttribute('aria-pressed',String(tab==='offline'));
   const box=$('entries');box.replaceChildren();let matches=0;const q=input('filter').value.toLowerCase();
-  const items=tab==='drafts'?drafts:published;
+  const items=tab==='drafts'?drafts:published.filter(p=>Boolean(p.hidden)===(tab==='offline'));
   for(const item of items){
     if(!(item.title+' '+item.category).toLowerCase().includes(q))continue;
     const el=document.createElement('button');el.className='entry';el.type='button';
@@ -110,7 +124,7 @@ function renderEntries(){
     const sub=document.createElement('span');sub.textContent=(names[item.section]??item.section)+' / '+(names[item.category]??item.category)+' · '+(item.date||'No date');
     el.append(title,sub);matches++;
     if('id' in item){el.classList.toggle('active',draft?.id===item.id);el.onclick=action(()=>openDraft(item.id));}
-    else {el.onclick=action(async()=>{if(busy)return;await save();draft=await api<Draft>('/api/drafts/from-article','POST',{section:item.section,category:item.category,filename:item.filename});setControls();tab='drafts';await listAll();});if(item.error)el.disabled=true;}
+    else {el.classList.toggle('active',currentArticle()?.filename===item.filename&&currentArticle()?.section===item.section&&currentArticle()?.category===item.category);el.onclick=action(async()=>{if(busy)return;await save();draft=await api<Draft>('/api/drafts/from-article','POST',{section:item.section,category:item.category,filename:item.filename});setControls();await listAll();});if(item.error)el.disabled=true;}
     box.append(el);
   }
   if(!matches){const text=document.createElement('p');text.className='subtle';text.textContent='No articles found.';box.append(text);}
@@ -125,15 +139,17 @@ function lock(on:boolean){
   busy=on;
   $('editor').classList.toggle('locked',on);
   for(const el of $('editor').querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>('button,input,textarea,select'))el.disabled=on;
-  if(!on){select('section').disabled=Boolean(draft?.source);select('category').disabled=Boolean(draft?.source);input('slug').disabled=Boolean(draft?.source);button('publish').disabled=!config.publish;}
+  if(!on){select('section').disabled=Boolean(draft?.source);select('category').disabled=Boolean(draft?.source);input('slug').disabled=Boolean(draft?.source);button('publish').disabled=!config.publish;updateVisibilityControls();}
   button('new-draft').disabled=on;button('empty-new').disabled=on;
 }
-async function runBuild(mode:'preview'|'publish'){
+async function runBuild(mode:'preview'|'publish'|'unpublish'|'restore'){
   if(!draft||busy)return;
-  if(mode==='publish'&&!confirm('Publish this article and deploy the rebuilt foxx.pet site?'))return;
+  const destination=config.publicOrigin;
+  const message=mode==='unpublish'?'Take the published article offline? Its URL will be removed from '+destination+'. Draft edits and source are retained.':mode==='restore'?'Restore the last published version on '+destination+'? Draft edits will stay private.':'Publish this article and deploy the rebuilt '+destination+' site?';
+  if(mode!=='preview'&&(!config.publish||!confirm(message)))return;
   await save();const id=draft.id;lock(true);$('job').hidden=false;$('job-link').hidden=true;$('job').classList.remove('failed');setText('job-message','Starting build…');setText('job-log','');note('');
   try{
-    let job=await api<Job>('/api/drafts/'+id+'/build','POST',{mode,revision:draft.revision,confirm:mode==='publish'});
+    let job=await api<Job>('/api/drafts/'+id+'/build','POST',{mode,revision:draft.revision,confirm:mode!=='preview'});
     while(true){
       setText('job-message',job.message);setText('job-log',job.log);
       if(job.status!=='running')break;
@@ -141,7 +157,7 @@ async function runBuild(mode:'preview'|'publish'){
     }
     $('job').classList.toggle('failed',job.status==='failed');
     if(job.url){const a=$<HTMLAnchorElement>('job-link');a.href=job.url;a.hidden=false;}
-    if(mode==='publish'&&job.status==='success'){draft=await api<Draft>('/api/drafts/'+id);setControls();await listAll();}
+    if(mode!=='preview'&&job.status==='success'){draft=await api<Draft>('/api/drafts/'+id);tab=mode==='unpublish'?'offline':'published';setControls();await listAll();}
   }catch(e){note(e instanceof Error?e.message:'Build failed',true);}finally{lock(false);}
 }
 function setMediaTab(t:'immich'|'local'){mediaTab=t;button('media-immich').setAttribute('aria-pressed',String(t==='immich'));button('media-local').setAttribute('aria-pressed',String(t==='local'));$('media-search-row').hidden=t!=='immich';$('upload-row').hidden=t!=='local';$('media-prev').hidden=t!=='immich';$('media-next').hidden=t!=='immich';$('media-page').hidden=t!=='immich';void loadMedia().catch(error);}
@@ -177,10 +193,10 @@ function chooseMedia(name:string){
 
 $<HTMLFormElement>('login-form').onsubmit=event=>{event.preventDefault();const form=event.currentTarget as HTMLFormElement;const data=new FormData(form);setText('login-error','');const submit=form.querySelector('button')!;submit.disabled=true;
   void api('/api/login','POST',{username:data.get('username'),password:data.get('password')}).then(async()=>{form.reset();await initWorkspace();}).catch(e=>setText('login-error',e.message)).finally(()=>{submit.disabled=false;});};
-async function initWorkspace(){config=await api<Settings>('/api/config');showWorkspace();fillCategories('noms',($<HTMLFormElement>('new-form').elements.namedItem('category') as HTMLSelectElement));await listAll();}
+async function initWorkspace(){config=await api<Settings>('/api/config');$<HTMLAnchorElement>('website-link').href=config.publicOrigin;setText('brand-domain',new URL(config.publicOrigin).hostname);showWorkspace();fillCategories('noms',($<HTMLFormElement>('new-form').elements.namedItem('category') as HTMLSelectElement));await listAll();}
 button('logout').onclick=action(async()=>{if(busy)return;await save();await api('/api/logout','POST',{});showLogin();});
 button('new-draft').onclick=openNew;button('empty-new').onclick=openNew;
-button('draft-tab').onclick=()=>{tab='drafts';renderEntries();};button('published-tab').onclick=()=>{tab='published';renderEntries();};input('filter').oninput=renderEntries;
+button('draft-tab').onclick=()=>{tab='drafts';renderEntries();};button('published-tab').onclick=()=>{tab='published';renderEntries();};button('offline-tab').onclick=()=>{tab='offline';renderEntries();};input('filter').oninput=renderEntries;
 const newForm=$<HTMLFormElement>('new-form');
 const newSection=newForm.elements.namedItem('section') as HTMLSelectElement;
 const newCategory=newForm.elements.namedItem('category') as HTMLSelectElement;
@@ -191,7 +207,7 @@ for(const id of ['title','slug','date','description','tags','body'])$(id).addEve
   if(id==='slug')slugManual=true;if(id==='title'&&!slugManual)input('slug').value=slugify(input('title').value);changed();
 });
 select('section').onchange=()=>{fillCategories(select('section').value,select('category'));changed();};select('category').onchange=changed;
-button('save').onclick=action(save);button('build').onclick=action(()=>runBuild('preview'));button('publish').onclick=action(()=>runBuild('publish'));
+button('save').onclick=action(save);button('build').onclick=action(()=>runBuild('preview'));button('publish').onclick=action(()=>runBuild('publish'));button('visibility').onclick=action(()=>runBuild(currentArticle()?.hidden?'restore':'unpublish'));
 button('cover-pick').onclick=()=>openMedia('cover');button('add-image').onclick=()=>openMedia('body');button('cover-clear').onclick=()=>{if(draft){draft.cover='';refreshCover();changed();}};
 button('add-chapter').onclick=()=>insert('\n\n## New chapter\n\n');button('bold').onclick=()=>insert('**','**');button('italic').onclick=()=>insert('*','*');button('list').onclick=()=>insert('\n- ');
 button('import').onclick=()=>dialog('import-dialog').showModal();

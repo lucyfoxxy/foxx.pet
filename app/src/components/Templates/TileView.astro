@@ -19,6 +19,9 @@ type Props = {
   date?: Date | string;
   count?: number;
   countLabel?: string;
+  categoryLabel?: string;
+  filterCategory?: string;
+  filterTags?: string[];
 };
 
 const props = Astro.props as Props;
@@ -56,7 +59,7 @@ const coverAlt = props.coverAlt ?? '';
 
 ---
 
-<a href={props.href} aria-label={aria}>
+<a href={props.href} aria-label={aria} data-filter-category={props.filterCategory} data-filter-tags={props.filterTags ? JSON.stringify(props.filterTags) : undefined}>
   <Template.Card class={[defaultCardClass, props.class]} headClass={[headColumnClass, props.headClass]}>
 
     <Fragment slot="head">
@@ -85,8 +88,9 @@ const coverAlt = props.coverAlt ?? '';
           )}
         </div>
       </div>
-    {formattedDate || formattedCount ? (
+    {formattedDate || formattedCount || props.categoryLabel ? (
       <div class="card__badges controls controls--tight controls--nowrap">
+        {props.categoryLabel ? <span class="control control--badge">{props.categoryLabel}</span> : null}
         {formattedDate ? <span class="control control--badge">{formattedDate}</span> : null}
         {formattedCount ? <span class="control control--badge">{formattedCount}</span> : null}
       </div>

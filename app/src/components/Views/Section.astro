@@ -1,5 +1,7 @@
 ---
 import { Template } from '@Frontend';
+import ArticleOverview from './ArticleOverview.astro';
+import { isBlogEntry } from '@utils/getEntries';
 import { PLACEHOLDER_COVER, findCoverImage } from '@Assets/covers';
 import {
   getCategories,
@@ -130,6 +132,8 @@ const hasCategories = normalizedCategories.length > 0;
         </Fragment>
       </Template.Card>
     </section>
+  ) : (slug === 'noms' || slug === 'tails') ? (
+    <ArticleOverview entries={entries.filter(isBlogEntry)} categories={categories} parentHref={page?.href ?? `/${slug}`} />
   ) : hasCategories ? (
     <section class="content-section cols-3">
       {normalizedCategories.map(({ slug: categorySlug, title, description, href, cover, count }) => (

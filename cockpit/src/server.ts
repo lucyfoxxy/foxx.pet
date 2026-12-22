@@ -101,7 +101,7 @@ export async function makeServer(config:Config, options:{immich?:Immich;publishe
     reply.setCookie(cookieName,token,{...baseCookies,maxAge:SESSION_MS/1000});return {ok:true};
   });
   app.post('/api/logout',async(req,reply)=>{const existing=req.cookies[cookieName];if(existing)sessions.delete(existing);reply.clearCookie(cookieName,baseCookies);return {ok:true};});
-  app.get('/api/config',async()=>({categories,templates:Object.keys(templates),immich:immich.enabled,publish:Boolean(config.publishDir)}));
+  app.get('/api/config',async()=>({categories,templates:Object.keys(templates),immich:immich.enabled,publish:Boolean(config.publishDir),publicOrigin:config.publicOrigin}));
   app.get('/api/published',()=>listPublished(config.repo));
   app.get('/api/drafts',async()=> (await store.list()).map(({body,extra,...entry})=>entry));
   app.post('/api/drafts',async req=>mutate(async()=>{
@@ -148,8 +148,8 @@ export async function makeServer(config:Config, options:{immich?:Immich;publishe
   app.post<{Params:{id:string}}>('/api/drafts/:id/build',req=>mutate(async()=>{
     const d=await store.get(req.params.id),x=record(req.body);
     if(x.revision!==d.revision)throw new ClientError(409,'Draft changed. Reload first.');
-    if(x.mode!=='preview'&&x.mode!=='publish')throw new ClientError(400,'Invalid build mode.');
-    if(x.mode==='publish'&&x.confirm!==true)throw new ClientError(400,'Explicit publish confirmation required.');
+    if(x.mode!=='preview'&&x.mode!=='publish'&&x.mode!=='unpublish'&&x.mode!=='restore')throw new ClientError(400,'Invalid build mode.');
+    if(x.mode!=='preview'&&x.confirm!==true)throw new ClientError(400,'Explicit deployment confirmation required.');
     return publisher.start(d,x.mode);
   }));
   app.get<{Params:{id:string}}>('/api/jobs/:id',async req=>{
