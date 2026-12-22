@@ -38,7 +38,7 @@ export const sectionConfigs: SectionConfig[] = [
 
       return {
         category: entry.data.category ?? 'general',
-        entry: entry.data.slug ?? entry.slug,
+        entry: entry.data.slug ?? entry.id,
       };
     },
   },
@@ -47,8 +47,8 @@ export const sectionConfigs: SectionConfig[] = [
     buildEntryParams(entry) {
       if (isAlbumEntry(entry)) return null;
 
-      const segments = entry.slug.split('/').filter(Boolean);
-      const entrySegment = segments[segments.length - 1] ?? entry.data.slug ?? entry.slug;
+      const segments = entry.id.split('/').filter(Boolean);
+      const entrySegment = segments[segments.length - 1] ?? entry.data.slug ?? entry.id;
       const categorySegment = entry.data.category ?? 'general';
 
       return {
@@ -62,8 +62,8 @@ export const sectionConfigs: SectionConfig[] = [
     buildEntryParams(entry) {
       if (isAlbumEntry(entry)) return null;
 
-      const segments = entry.slug.split('/').filter(Boolean);
-      const entrySegment = segments[segments.length - 1] ?? entry.data.slug ?? entry.slug;
+      const segments = entry.id.split('/').filter(Boolean);
+      const entrySegment = segments[segments.length - 1] ?? entry.data.slug ?? entry.id;
       const categorySegment = entry.data.category ?? 'general';
 
       return {

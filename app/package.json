@@ -8,7 +8,7 @@
     "release:patch": "npm version patch && npm run prebuild && npm run build",
     "release:minor": "npm version minor && npm run prebuild && npm run build",
     "release:major": "npm version major && npm run prebuild && npm run build",
-    "dev": "astro dev --host",
+    "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "sync": "astro sync",
@@ -19,8 +19,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
-    "astro": "^5.13.5",
+    "astro": "7.5.3",
     "jsdom": "^27.2.0",
-    "vitest": "^2.1.4"
+    "vitest": "5.1.2"
   }
 }

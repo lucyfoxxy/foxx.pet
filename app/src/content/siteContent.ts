@@ -1,9 +1,9 @@
-import { getCollection, getEntry, type CollectionEntry, type InferEntrySchema } from 'astro:content';
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 
 type PageEntry = CollectionEntry<'sitePages'>;
 
 export type PageKey = PageEntry['id'];
-export type PageContent = InferEntrySchema<'sitePages'>;
+export type PageContent = CollectionEntry<'sitePages'>['data'];
 
 const normalizePath = (path: string) => (path === '/' ? '/' : path.replace(/\/+$/, '') || '/');
 
